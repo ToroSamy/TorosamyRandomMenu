@@ -1,0 +1,11 @@
+previous-page:
+  display: "&b上一页"
+  material: ARROW
+  item-flag-list:
+    - "HIDE_ATTRIBUTES"
+
+next-page:
+  display: "&b下一页"
+  material: ARROW
+  item-flag-list:
+    - "HIDE_ATTRIBUTES"

@@ -1,0 +1,7 @@
+reload-message: "&b[服务器娘]&a插件 &eTorosamyScript &a重载成功喵~"
+
+default-menu-title: "&8默认菜单标题"
+
+load-menu-message: "&b[服务器娘]&a成功加载 &e%amount%&a 个随机菜单"
+
+menu-not-found: "&b[服务器娘]&c未查询到对应的菜单"

@@ -1,0 +1,31 @@
+title: "&8测试商店"
+sound: "ENTITY_CAT_AMBIENT"
+refresh-type: "Day"
+refresh-value: 1
+show-tem-amount: 10
+
+items:
+  ender_dragon_head:
+    head-texture: "74ecc040785e54663e855ef0486da72154d69bb4b7424b7381ccf95b095a"
+    display: "&5末影龙头颅"
+    lore:
+      - '&6&m                              '
+      - '&e▪ 价格 &62000000 &e积分 / &61 &e个'
+      - '&6&m                              '
+      - '&6→ &e点击 &f购买'
+      - '&6&m                              '
+    max-execute-amount: -1
+    leftScript:
+      - "[number_compare|no_money] [>=] %vault_eco_balance_fixed% 2000000"
+      - "[console] eco take %player_name% 2000000"
+      - "[console] heads spawn-mob 末影龙 %player_name%"
+    denyScript:
+      no_money:
+        - "[message] &b[服务器娘]&c因缺少足够的积分而被拒绝操作"
+buttons:
+  menu-default-item:
+    display: "&e主菜单"
+    material: NETHER_STAR
+    slot: 52
+    leftScript:
+      - "[console] dm open 主菜单 %player_name%"
