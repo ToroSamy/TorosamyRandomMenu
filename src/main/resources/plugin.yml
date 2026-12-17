@@ -1,5 +1,5 @@
-name: net.torosamy.torosamyRandomMenu.TorosamyRandomMenu
-main: net.torosamy.torosamyRandomMenu.net.torosamy.torosamyRandomMenu.TorosamyRandomMenu
+name: TorosamyRandomMenu
+main: net.torosamy.torosamyRandomMenu.TorosamyRandomMenu
 version: '${project.version}'
 author: '${plugin.yml.author}'
 website: '${plugin.yml.website}'

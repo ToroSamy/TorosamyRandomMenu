@@ -4,11 +4,14 @@ import net.torosamy.torosamyCore.api.TorosamyCoreAPI
 import net.torosamy.torosamyRandomMenu.utils.ConfigUtil
 import org.bukkit.Sound
 import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
+import java.io.File
 
 class Menu {
-    private val menus = arrayListOf<MenuPage>()
+    private val selectionItemNames = arrayListOf<String>()
 
+    private val menus = arrayListOf<MenuPage>()
     // 一共有多少物品可以展示
     private val items = arrayListOf<CustomItem>()
 
@@ -27,7 +30,6 @@ class Menu {
 
     constructor(config: ConfigurationSection, menuName: String) {
         this.type = RefreshType(config)
-        this.maxExecuteAmount = config.getInt("max-execute-amount", -1)
         this.menuName = menuName
 
         initItems(config)
@@ -36,8 +38,14 @@ class Menu {
         this.title = config.getString("title", null) ?: ConfigUtil.langConfig.defaultMenuTitle
         this.sound = TorosamyCoreAPI.getSound(config.getString("sound", null))
 
-        val showItemAmount = config.getInt("show-tem-amount", 0)
+        val showItemAmount = config.getInt("show-item-amount", 0)
         this.showItemAmount = if (showItemAmount > items.size) items.size else showItemAmount
+
+        // TODO 如果不用更新就将配置文件的都进去
+        if (false) {
+            selectionItemNames.addAll(config.getStringList("selection-item-names"))
+            // TODO 读取玩家的保存数据
+        }
 
         randomMenuPage()
     }
@@ -45,11 +53,24 @@ class Menu {
     // [)
     fun randomMenuPage() {
         menus.clear()
-        val subList = menus.shuffled().subList(0, showItemAmount)
+        selectionItemNames.clear()
+        val subList = items.shuffled().subList(0, showItemAmount)
+        selectionItemNames.addAll(subList.map { it.sectionName() }.toList())
 
         for (i in 0 until TorosamyCoreAPI.getTotalPage(subList.size, 28)) {
-            this.menus.add(MenuPage(items, buttons, menuName,i + 1, title, sound))
+            this.menus.add(MenuPage(this,subList,i + 1))
         }
+    }
+
+    fun save(folder: File) {
+        val file = File(folder, "$menuName.yml")
+
+        val config = YamlConfiguration.loadConfiguration(file)
+
+        config.set("selection-item-names", selectionItemNames)
+        // TODO 保存玩家的点击数据
+
+        config.save(file)
     }
 
 
@@ -58,7 +79,7 @@ class Menu {
 
         for (buttonName in buttonListSection.getKeys(false)) {
             val buttonSection = buttonListSection.getConfigurationSection(buttonName) ?: continue
-            buttons.add(CustomItem(buttonSection))
+            buttons.add(CustomItem(buttonSection, buttonName))
         }
     }
 
@@ -67,9 +88,15 @@ class Menu {
 
         for (itemName in itemListSection.getKeys(false)) {
             val itemSection = itemListSection.getConfigurationSection(itemName) ?: continue
-            items.add(CustomItem(itemSection))
+            items.add(CustomItem(itemSection, itemName))
         }
     }
+
+
+    fun sound(): Sound = sound
+    fun title(): String = title
+    fun menuName(): String = menuName
+    fun buttons(): List<CustomItem> = buttons
 
     fun openMenu(player: Player, page: Int): Boolean {
         val index = page - 1

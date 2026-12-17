@@ -2,7 +2,7 @@ title: "&8测试商店"
 sound: "ENTITY_CAT_AMBIENT"
 refresh-type: "Day"
 refresh-value: 1
-show-tem-amount: 10
+show-item-amount: 10
 
 items:
   ender_dragon_head:
@@ -26,6 +26,6 @@ buttons:
   menu-default-item:
     display: "&e主菜单"
     material: NETHER_STAR
-    slot: 52
+    slot: 51
     leftScript:
       - "[console] dm open 主菜单 %player_name%"
