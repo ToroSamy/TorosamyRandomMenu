@@ -7,4 +7,6 @@ public class LangConfig implements IConfigManage {
     public String loadMenuMessage;
     public String defaultMenuTitle;
     public String menuNotFound;
+    public String executeLimitReached;
+    public String resetLimitMessage;
 }

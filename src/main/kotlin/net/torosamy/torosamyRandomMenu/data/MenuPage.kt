@@ -2,7 +2,8 @@ package net.torosamy.torosamyRandomMenu.data
 
 import net.torosamy.torosamyCore.api.TorosamyCoreAPI
 import net.torosamy.torosamyCore.menu.MenuHolder
-import net.torosamy.torosamyRandomMenu.api.RandomMenuAPI
+import net.torosamy.torosamyCore.utils.MessageUtil
+import net.torosamy.torosamyCore.utils.NbtUtil
 import net.torosamy.torosamyRandomMenu.utils.ConfigUtil
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryClickEvent
@@ -16,10 +17,12 @@ class MenuPage : MenuHolder {
             9, 17, 18, 26, 27, 35, 36, 44,
             45, 46, 47, 48, 49, 50, 51, 52, 53
         )
-    }
-    private val playerExecuteData = hashMapOf<String, ExecuteData>()
 
-    private val maxExecuteTimes = hashMapOf<Int, Int>()
+        private const val PREVIOUS_PAGE_SLOT = 52
+
+        private const val NEXT_PAGE_SLOT = 53
+    }
+    private val maxTriggerCount = hashMapOf<String, Int>()
 
     private val page: Int
 
@@ -35,59 +38,64 @@ class MenuPage : MenuHolder {
 
         for (i in startIndex until endIndex) {
             val customItem = items[i]
-            this.inventory.addItem(customItem.cloneItem())
-            maxExecuteTimes[mapSlot(i)] = customItem.maxExecuteAmount
+            addItem(customItem.cloneItem(), customItem.option())
+            maxTriggerCount[customItem.sectionName()] = customItem.maxExecuteAmount
         }
 
         for (buttonCustomItem in menu.buttons()) {
             addItem(buttonCustomItem.cloneItem(), buttonCustomItem.option())
         }
 
-        this.inventory.setItem(52, ConfigUtil.mainConfig.previousPage)
-        this.inventory.setItem(53, ConfigUtil.mainConfig.nextPage)
+        this.inventory.setItem(PREVIOUS_PAGE_SLOT, ConfigUtil.mainConfig.previousPage)
+        this.inventory.setItem(NEXT_PAGE_SLOT, ConfigUtil.mainConfig.nextPage)
     }
 
     override fun handleClick(event: InventoryClickEvent, player: Player) {
         val slot = event.slot
 
-        if (slot == 54) {
-            RandomMenuAPI.getMenu(menu.menuName())?.openMenu(player, page + 1)
+        if (slot == PREVIOUS_PAGE_SLOT) {
+            menu.openMenu(player, page - 1)
             return
         }
 
-        if (slot == 53) {
-            RandomMenuAPI.getMenu(menu.menuName())?.openMenu(player, page - 1)
+        if (slot == NEXT_PAGE_SLOT) {
+            menu.openMenu(player, page + 1)
             return
         }
 
+        val item = inventory.getItem(slot)
 
-        val executeData = executeData(player.name)
+        if (item == null) {
+            if (event.isLeftClick) runLeftScript(player, slot)
+            else runRightScript(player, slot)
+            return
+        }
 
-        if (event.isLeftClick && executeData.lookup(slot) < (maxExecuteTimes[slot] ?: 0)) {
+        val customItemName = NbtUtil.getString(item, CustomItem.RANDOM_MENU_ITEM_KEY) ?: return
+
+        val maxTriggerCount = maxTriggerCount[customItemName] ?: 0
+
+        if (menu.triggerCount(customItemName, player.name) > maxTriggerCount) {
+            val message = ConfigUtil.langConfig.executeLimitReached.replace("%max%", maxTriggerCount.toString())
+            player.sendMessage(MessageUtil.component(player, message))
+            return
+        }
+
+        if (event.isLeftClick) {
             if (runLeftScript(player, slot)) {
-                executeData.success(slot)
+                menu.triggerSuccess(customItemName, player.name)
             }
             return
         }
 
-        if (event.isRightClick && executeData.lookup(slot) < (maxExecuteTimes[slot] ?: 0)) {
+        if (event.isRightClick) {
             if (runRightScript(player, slot)) {
-                executeData.success(slot)
+                menu.triggerSuccess(customItemName, player.name)
             }
             return
         }
     }
-    private fun executeData(playerName: String): ExecuteData {
-        val data = playerExecuteData[playerName] ?: ExecuteData()
 
-        playerExecuteData[playerName] = data
-        return data
-    }
-
-    private fun mapSlot(index: Int): Int {
-        require(index in 0..27) { "index must be in 0..27, got $index" }
-        return 10 + (index / 7) * 9 + (index % 7)
-    }
 
     override fun handleCloseGUI(event: InventoryCloseEvent, player: Player) {
         return

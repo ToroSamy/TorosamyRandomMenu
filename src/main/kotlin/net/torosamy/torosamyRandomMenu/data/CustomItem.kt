@@ -2,10 +2,14 @@ package net.torosamy.torosamyRandomMenu.data
 
 import net.torosamy.torosamyCore.api.TorosamyCoreAPI
 import net.torosamy.torosamyCore.menu.MenuItemOption
+import net.torosamy.torosamyCore.utils.NbtUtil
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.inventory.ItemStack
 
 class CustomItem {
+    companion object {
+        const val RANDOM_MENU_ITEM_KEY = "RandomMenuItem"
+    }
     private val sectionName: String
 
     private val item: ItemStack
@@ -16,9 +20,11 @@ class CustomItem {
     val maxExecuteAmount: Int
 
     constructor(itemSection: ConfigurationSection, sectionName: String) {
-        this.item = TorosamyCoreAPI.generateItem(itemSection)
-        this.option = MenuItemOption(itemSection)
+        val item = TorosamyCoreAPI.generateItem(itemSection)
+        NbtUtil.setString(item, RANDOM_MENU_ITEM_KEY, sectionName)
+        this.item = item
 
+        this.option = MenuItemOption(itemSection)
         this.maxExecuteAmount = itemSection.getInt("max-execute-amount", 1)
         this.sectionName = sectionName
     }

@@ -1,8 +1,14 @@
 title: "&8测试商店"
 sound: "ENTITY_CAT_AMBIENT"
 refresh-type: "Day"
-refresh-value: 1
 show-item-amount: 10
+last-refresh-time: 1
+
+execute-data:
+  ender_dragon_head:
+    player_A: 1
+    player_B: 2
+
 
 items:
   ender_dragon_head:

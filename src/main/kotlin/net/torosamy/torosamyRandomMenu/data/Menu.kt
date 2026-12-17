@@ -9,13 +9,13 @@ import org.bukkit.entity.Player
 import java.io.File
 
 class Menu {
-    private val selectionItemNames = arrayListOf<String>()
-
     private val menus = arrayListOf<MenuPage>()
     // 一共有多少物品可以展示
     private val items = arrayListOf<CustomItem>()
 
     private val buttons = arrayListOf<CustomItem>()
+
+    private val menuData: MenuData
 
     // 该随机菜单每次最多展示多少个物品
     private val showItemAmount: Int
@@ -26,12 +26,8 @@ class Menu {
 
     private val sound: Sound
 
-    private val type: RefreshType
-
     constructor(config: ConfigurationSection, menuName: String) {
-        this.type = RefreshType(config)
         this.menuName = menuName
-
         initItems(config)
         initButtons(config)
 
@@ -41,21 +37,17 @@ class Menu {
         val showItemAmount = config.getInt("show-item-amount", 0)
         this.showItemAmount = if (showItemAmount > items.size) items.size else showItemAmount
 
-        // TODO 如果不用更新就将配置文件的都进去
-        if (false) {
-            selectionItemNames.addAll(config.getStringList("selection-item-names"))
-            // TODO 读取玩家的保存数据
-        }
+        this.menuData = MenuData(config)
 
-        randomMenuPage()
+        refresh()
     }
 
     // [)
-    fun randomMenuPage() {
+    fun refresh() {
         menus.clear()
-        selectionItemNames.clear()
         val subList = items.shuffled().subList(0, showItemAmount)
-        selectionItemNames.addAll(subList.map { it.sectionName() }.toList())
+
+        this.menuData.refresh(subList)
 
         for (i in 0 until TorosamyCoreAPI.getTotalPage(subList.size, 28)) {
             this.menus.add(MenuPage(this,subList,i + 1))
@@ -64,11 +56,13 @@ class Menu {
 
     fun save(folder: File) {
         val file = File(folder, "$menuName.yml")
+        if (!file.exists()) {
+            return
+        }
 
         val config = YamlConfiguration.loadConfiguration(file)
 
-        config.set("selection-item-names", selectionItemNames)
-        // TODO 保存玩家的点击数据
+        config.set("execute-data", menuData.generateConfig())
 
         config.save(file)
     }
@@ -92,6 +86,13 @@ class Menu {
         }
     }
 
+    fun triggerCount(itemName: String, playerName: String): Int {
+        return menuData.triggerCount(itemName, playerName)
+    }
+
+    fun triggerSuccess(itemName: String, playerName: String) {
+        menuData.triggerSuccess(itemName, playerName)
+    }
 
     fun sound(): Sound = sound
     fun title(): String = title

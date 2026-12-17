@@ -5,3 +5,7 @@ default-menu-title: "&8默认菜单标题"
 load-menu-message: "&b[服务器娘]&a成功加载 &e%amount%&a 个随机菜单"
 
 menu-not-found: "&b[服务器娘]&c未查询到对应的菜单"
+
+execute-limit-reached: "&b[服务器娘]&c触发次数已达物品当前周期的触发上限 &e%max% &c次"
+
+reset-limit-message: "&b[服务器娘]&a已重置玩家 &e%player% &a在菜单 &e%menu% &a的今日触发次数"

@@ -8,7 +8,6 @@ import org.bukkit.entity.Player
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
-import org.incendo.cloud.annotations.Default
 import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.suggestion.Suggestions
 import org.incendo.cloud.context.CommandContext
@@ -49,7 +48,27 @@ class RandomMenuCommands {
             return
         }
 
-        menu.randomMenuPage()
+        menu.refresh()
+    }
+
+    @Command(value = "trm reset <menuName> <player>")
+    @Permission("torosamyRandomMenu.admin")
+    @CommandDescription("重置玩家在该菜单的今日触发次数")
+    fun resetLimit(sender: CommandSender, @Argument(value = "menuName", suggestions = "menuName") menuName: String, @Argument("player") player: Player) {
+        val menu = RandomMenuAPI.getMenu(menuName)
+        if (menu == null) {
+            sender.sendMessage(MessageUtil.component(ConfigUtil.langConfig.menuNotFound))
+            return
+        }
+
+        menu.refresh()
+        RandomMenuAPI.saveMenus()
+
+        val message = ConfigUtil.langConfig.resetLimitMessage
+            .replace("%player%", player.name)
+            .replace("%menu%", menuName)
+
+        sender.sendMessage(MessageUtil.component(message))
     }
 
     @Suggestions("menuName")
