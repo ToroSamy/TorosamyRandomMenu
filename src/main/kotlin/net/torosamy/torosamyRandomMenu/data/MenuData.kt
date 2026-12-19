@@ -9,31 +9,31 @@ class MenuData {
 
     private val type: RefreshType
 
-    private val lastFreshTime: Long
+    private var lastRefreshTime: Long
 
     constructor(config: ConfigurationSection) {
         this.type = RefreshType.valueOf(config.getString("refresh-type", null) ?: "Minute")
 
-        this.lastFreshTime = config.getLong("last-refresh-time", System.currentTimeMillis())
-
-        //TODO 若还不到刷新的时间
-        if (lastFreshTime != null) {
-            return
-        }
+        this.lastRefreshTime = config.getLong("last-refresh-time", 0L)
 
         val executeDataSection = config.getConfigurationSection("execute-data") ?: return
 
         for (itemName in executeDataSection.getKeys(false)) {
-            val itemSection = executeDataSection.getConfigurationSection(itemName) ?: continue
-
             val counts = hashMapOf<String, Int>()
+            val itemSection = executeDataSection.getConfigurationSection(itemName)
 
-            for (playerName in itemSection.getKeys(false)) {
-                counts[playerName] = itemSection.getInt(playerName, 0)
+            if (itemSection != null) {
+                for (playerName in itemSection.getKeys(false)) {
+                    counts[playerName] = itemSection.getInt(playerName, 0)
+                }
             }
 
             triggerCount[itemName] = counts
         }
+    }
+
+    fun needRefresh(): Boolean {
+        return this.lastRefreshTime < this.type.currentPeriodStart(System.currentTimeMillis())
     }
 
     fun triggerSuccess(itemName: String, playerName: String) {
@@ -46,17 +46,32 @@ class MenuData {
         return triggerCount[itemName]?.get(playerName) ?: 0
     }
 
+    fun resetPlayer(playerName: String) {
+        for (playerCounts in triggerCount.values) {
+            playerCounts.remove(playerName)
+        }
+    }
+
     fun refresh(items: List<CustomItem>) {
         triggerCount.clear()
         for (item in items) {
             triggerCount[item.sectionName()] = hashMapOf()
         }
+
+        this.lastRefreshTime = System.currentTimeMillis()
     }
+
+    fun selectedItemNames(): List<String> = triggerCount.keys.toList()
+
+    fun lastRefreshTime(): Long = this.lastRefreshTime
 
     fun generateConfig(): ConfigurationSection {
         val config = YamlConfiguration()
 
         for ((itemName, playerCounts) in triggerCount) {
+            // 即使该物品还没有玩家触发数据也要保留键 用来记录本次刷新的物品
+            config.createSection(itemName)
+
             for ((playerName, counts) in playerCounts) {
                 config.set("$itemName.$playerName", counts)
             }

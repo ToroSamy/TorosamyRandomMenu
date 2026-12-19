@@ -1,9 +1,10 @@
 package net.torosamy.torosamyRandomMenu.utils
 
 
-import net.torosamy.torosamyCore.commands.AdminCommands
+
 import net.torosamy.torosamyCore.commands.CommandManager
 import net.torosamy.torosamyRandomMenu.TorosamyRandomMenu
+import net.torosamy.torosamyRandomMenu.commands.AdminCommands
 import net.torosamy.torosamyRandomMenu.commands.RandomMenuCommands
 
 object CommandUtil {

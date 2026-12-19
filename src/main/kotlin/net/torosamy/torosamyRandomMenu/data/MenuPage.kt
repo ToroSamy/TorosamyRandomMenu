@@ -29,7 +29,7 @@ class MenuPage : MenuHolder {
     private val menu: Menu
 
     constructor(menu: Menu, items: List<CustomItem>, page: Int) :
-        super(UUID.randomUUID().toString(), menu.title(), 54, false, fillItemSlots, menu.sound()) {
+        super(UUID.randomUUID().toString(), menu.title(), 54, true, fillItemSlots, menu.sound()) {
         this.page = page
         this.menu = menu
         val startIndex = TorosamyCoreAPI.getStartIndex(items.size, 28, page)
@@ -38,7 +38,8 @@ class MenuPage : MenuHolder {
 
         for (i in startIndex until endIndex) {
             val customItem = items[i]
-            addItem(customItem.cloneItem(), customItem.option())
+            val slot = mapSlot(i - startIndex)
+            placeItem(slot, customItem)
             maxTriggerCount[customItem.sectionName()] = customItem.maxExecuteAmount
         }
 
@@ -48,6 +49,21 @@ class MenuPage : MenuHolder {
 
         this.inventory.setItem(PREVIOUS_PAGE_SLOT, ConfigUtil.mainConfig.previousPage)
         this.inventory.setItem(NEXT_PAGE_SLOT, ConfigUtil.mainConfig.nextPage)
+    }
+
+    private fun placeItem(slot: Int, customItem: CustomItem) {
+        this.inventory.setItem(slot, customItem.cloneItem())
+
+        val option = customItem.option()
+        leftScripts[slot] = option.leftScript
+        rightScripts[slot] = option.rightScript
+        denyScripts[slot] = option.denyScript
+        holder[slot] = option.holder
+    }
+
+    private fun mapSlot(index: Int): Int {
+        require(index in 0..27) { "index must be in 0..27, got $index" }
+        return 10 + (index / 7) * 9 + (index % 7)
     }
 
     override fun handleClick(event: InventoryClickEvent, player: Player) {
@@ -63,33 +79,30 @@ class MenuPage : MenuHolder {
             return
         }
 
-        val item = inventory.getItem(slot)
+        val customItemName = inventory.getItem(slot)?.let { NbtUtil.getString(it, CustomItem.RANDOM_MENU_ITEM_KEY) }
+        val limit = customItemName?.let { maxTriggerCount[it] }
 
-        if (item == null) {
+        if (customItemName == null || limit == null) {
             if (event.isLeftClick) runLeftScript(player, slot)
-            else runRightScript(player, slot)
+            else if (event.isRightClick) runRightScript(player, slot)
             return
         }
 
-        val customItemName = NbtUtil.getString(item, CustomItem.RANDOM_MENU_ITEM_KEY) ?: return
-
-        val maxTriggerCount = maxTriggerCount[customItemName] ?: 0
-
-        if (menu.triggerCount(customItemName, player.name) > maxTriggerCount) {
-            val message = ConfigUtil.langConfig.executeLimitReached.replace("%max%", maxTriggerCount.toString())
+        if (limit >= 0 && menu.triggerCount(customItemName, player.name) >= limit) {
+            val message = ConfigUtil.langConfig.executeLimitReached.replace("%max%", limit.toString())
             player.sendMessage(MessageUtil.component(player, message))
             return
         }
 
         if (event.isLeftClick) {
-            if (runLeftScript(player, slot)) {
+            if (!leftScripts[slot].isNullOrEmpty() && runLeftScript(player, slot)) {
                 menu.triggerSuccess(customItemName, player.name)
             }
             return
         }
 
         if (event.isRightClick) {
-            if (runRightScript(player, slot)) {
+            if (!rightScripts[slot].isNullOrEmpty() && runRightScript(player, slot)) {
                 menu.triggerSuccess(customItemName, player.name)
             }
             return

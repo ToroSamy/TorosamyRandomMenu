@@ -21,6 +21,7 @@ class TorosamyRandomMenu : JavaPlugin() {
         CommandUtil.registerCommand()
 
         RandomMenuAPI.loadMenus()
+        RandomMenuAPI.startRefreshTask()
 
         Bukkit.getConsoleSender().sendMessage(MessageUtil.component("&b[服务器娘]&a插件 &eTorosamyRandomMenu &a成功开启喵~"))
         Bukkit.getConsoleSender().sendMessage(MessageUtil.component("&b[服务器娘]&a作者 &eTorosamy|yweiyang"))
@@ -29,6 +30,7 @@ class TorosamyRandomMenu : JavaPlugin() {
     override fun onDisable() {
         ConfigUtil.saveConfig()
 
+        RandomMenuAPI.stopRefreshTask()
         RandomMenuAPI.saveMenus()
 
         Bukkit.getConsoleSender().sendMessage(MessageUtil.component("&b[服务器娘]&c插件 &eTorosamyRandomMenu &c成功关闭喵~"))

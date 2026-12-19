@@ -61,7 +61,7 @@ class RandomMenuCommands {
             return
         }
 
-        menu.refresh()
+        menu.resetTriggerCount(player.name)
         RandomMenuAPI.saveMenus()
 
         val message = ConfigUtil.langConfig.resetLimitMessage

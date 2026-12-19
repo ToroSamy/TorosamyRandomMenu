@@ -39,19 +39,47 @@ class Menu {
 
         this.menuData = MenuData(config)
 
-        refresh()
+        if (this.menuData.needRefresh() || !restore()) {
+            refresh()
+        }
     }
 
-    // [)
+    private fun restore(): Boolean {
+        val itemMap = items.associateBy { it.sectionName() }
+        val selectedItems = menuData.selectedItemNames()
+            .mapNotNull { itemMap[it] }
+            .distinct()
+
+        if (selectedItems.size != minOf(showItemAmount, items.size)) {
+            return false
+        }
+
+        buildPages(selectedItems)
+        return true
+    }
+
+    private fun buildPages(selectedItems: List<CustomItem>) {
+        menus.clear()
+        for (i in 0 until TorosamyCoreAPI.getTotalPage(selectedItems.size, 28)) {
+            this.menus.add(MenuPage(this, selectedItems, i + 1))
+        }
+    }
+
+    fun tryRefresh(): Boolean {
+        if (!menuData.needRefresh()) {
+            return false
+        }
+
+        refresh()
+        return true
+    }
+
     fun refresh() {
         menus.clear()
         val subList = items.shuffled().subList(0, showItemAmount)
 
         this.menuData.refresh(subList)
-
-        for (i in 0 until TorosamyCoreAPI.getTotalPage(subList.size, 28)) {
-            this.menus.add(MenuPage(this,subList,i + 1))
-        }
+        buildPages(subList)
     }
 
     fun save(folder: File) {
@@ -62,6 +90,7 @@ class Menu {
 
         val config = YamlConfiguration.loadConfiguration(file)
 
+        config.set("last-refresh-time", menuData.lastRefreshTime())
         config.set("execute-data", menuData.generateConfig())
 
         config.save(file)
@@ -92,6 +121,10 @@ class Menu {
 
     fun triggerSuccess(itemName: String, playerName: String) {
         menuData.triggerSuccess(itemName, playerName)
+    }
+
+    fun resetTriggerCount(playerName: String) {
+        menuData.resetPlayer(playerName)
     }
 
     fun sound(): Sound = sound
